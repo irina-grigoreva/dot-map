@@ -149,7 +149,7 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
         <small>{{ current.note }}</small>
         <strong>{{ current.name }}</strong>
         <span v-for="line in current.lines" :key="line">{{ line }}</span>
-        <em>{{ current.action }} <b aria-hidden="true">↗</b></em>
+        <em>{{ current.action }}<b aria-hidden="true">↗</b></em>
       </a>
     </div>
 
@@ -167,7 +167,7 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
   --gm-a: #8fbbe4; --gm-b: #5885b3; --gm-c: #2f5179; --gm-lit: #e4f2ff; --gm-sweep: #e4f2ff; --gm-sweep-o: 0.5; --gm-grat: rgba(120, 172, 230, 0.1);
   --gm-pool: rgba(52, 112, 176, 0.2);
   --gm-gold: #f0c87e; --gm-gold-soft: rgba(240, 200, 126, 0.5); --gm-card-top: #d7ae68;
-  --gm-tag: #cddbea; --gm-halo: #041328; --gm-focus: #fff;
+  --gm-tag: #dbe6f2; --gm-tag-bg: rgba(4, 19, 40, 0.72); --gm-tag-line: rgba(165, 196, 222, 0.2); --gm-halo: #041328; --gm-focus: #fff;
   --gm-card-bg: rgba(7, 27, 52, 0.94); --gm-card-line: rgba(165, 196, 222, 0.18); --gm-card-shadow: rgba(0, 6, 18, 0.4);
   --gm-card-text: var(--on-dark-2, #b9cde2); --gm-strong: var(--on-dark, #eaf3fc); --gm-list-line: rgba(165, 196, 222, 0.28);
   min-width: 0;
@@ -176,7 +176,7 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
   --gm-a: #26558f; --gm-b: #143a6c; --gm-c: #0a2142; --gm-lit: #2f6be0; --gm-sweep: #3f7cf0; --gm-sweep-o: 0.55; --gm-grat: rgba(10, 33, 66, 0.07);
   --gm-pool: transparent;
   --gm-gold: #a8721a; --gm-gold-soft: rgba(168, 114, 26, 0.5); --gm-card-top: #b07a1a;
-  --gm-tag: #2b4666; --gm-halo: #ffffff; --gm-focus: #0a1f3d;
+  --gm-tag: #0a2142; --gm-tag-bg: rgba(255, 255, 255, 0.94); --gm-tag-line: rgba(10, 33, 66, 0.14); --gm-halo: #ffffff; --gm-focus: #0a1f3d;
   --gm-card-bg: #ffffff; --gm-card-line: rgba(10, 33, 66, 0.1); --gm-card-shadow: rgba(10, 33, 66, 0.22);
   --gm-card-text: #3b5473; --gm-strong: #0a1f3d; --gm-list-line: rgba(18, 40, 70, 0.28);
 }
@@ -230,7 +230,7 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
   70% { transform: scale(2.2); opacity: 0; }
   100% { transform: scale(2.2); opacity: 0; }
 }
-.gm__tag { position: absolute; left: 50%; bottom: calc(100% - 1px); transform: translateX(-50%); color: var(--gm-tag); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; line-height: 1; text-transform: uppercase; text-shadow: 0 0 6px var(--gm-halo), 0 0 3px var(--gm-halo); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+.gm__tag { position: absolute; left: 50%; bottom: calc(100% + 1px); transform: translateX(-50%); padding: 3px 8px; border: 1px solid var(--gm-tag-line); border-radius: 999px; background: var(--gm-tag-bg); color: var(--gm-tag); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; opacity: 0; pointer-events: none; backdrop-filter: blur(4px); transition: opacity 0.3s ease; }
 .gm__point.is-office .gm__tag, .gm__point:hover .gm__tag, .gm__point.is-selected .gm__tag { opacity: 1; }
 .gm__point.is-selected .gm__tag { color: var(--gm-gold); }
 .gm__point:focus-visible, .gm__card:focus-visible, .gm__list button:focus-visible { outline: 2px solid var(--gm-focus); outline-offset: 2px; }
@@ -242,24 +242,28 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
   bottom: 7%;
   display: flex;
   flex-direction: column;
-  width: 216px;
-  min-height: 116px;
-  padding: 14px 16px;
+  width: 184px;
+  padding: 12px 14px 11px;
   border: 1px solid var(--gm-card-line);
-  border-top: 2px solid var(--gm-card-top);
+  border-radius: 8px;
   background: var(--gm-card-bg);
-  box-shadow: 0 24px 48px var(--gm-card-shadow);
+  box-shadow: 0 1px 2px var(--gm-card-shadow), 0 18px 36px -12px var(--gm-card-shadow);
   color: var(--gm-card-text);
   font-size: 11px;
   line-height: 1.45;
   text-decoration: none;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
 }
-.gm__card small { color: var(--gm-gold); font-size: 9px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
-.gm__card strong { margin: 4px 0 2px; color: var(--gm-strong); font-size: 15px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
-.gm__card em { margin-top: auto; padding-top: 8px; color: var(--gm-strong); font-style: normal; font-weight: 700; }
-.gm__card em b { display: inline-block; margin-left: 6px; transition: transform var(--dur-arrow) var(--ease-out); }
-.gm__card:hover { border-color: var(--gm-gold-soft); border-top-color: var(--gm-gold); box-shadow: 0 28px 56px var(--gm-card-shadow); }
-.gm__card:hover em b { transform: translate(3px, -3px); }
+/* a short gold line on the top edge instead of a full-width bar */
+.gm__card::before { content: ""; position: absolute; top: -1px; left: 14px; width: 28px; height: 2px; border-radius: 0 0 2px 2px; background: var(--gm-card-top); }
+.gm__card small { display: flex; align-items: center; gap: 6px; color: var(--gm-gold); font-size: 9px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+.gm__card small::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.gm__card strong { margin: 5px 0 2px; color: var(--gm-strong); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
+.gm__card span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gm__card em { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--gm-card-line); color: var(--gm-strong); font-size: 11px; font-style: normal; font-weight: 600; }
+.gm__card em b { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--gm-card-line); border-radius: 50%; font-size: 10px; font-weight: 400; transition: transform var(--dur-arrow) var(--ease-out), background 0.25s ease, color 0.25s ease, border-color 0.25s ease; }
+.gm__card:hover { border-color: var(--gm-gold-soft); }
+.gm__card:hover em b { transform: translate(2px, -2px); border-color: var(--gm-gold); background: var(--gm-gold); color: var(--gm-card-bg); }
 
 @keyframes card-flash { 0% { opacity: 0.5; transform: translateY(4px); } 100% { opacity: 1; transform: translateY(0); } }
 .gm__card.is-flashing { animation: card-flash 0.3s ease forwards; }
@@ -270,7 +274,7 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
   .gm__stage:hover .gm__lit { opacity: 0.75; }
 }
 @media (min-width: 641px) and (max-width: 1180px) {
-  .gm__card { position: static; width: auto; min-height: 0; margin-top: 20px; }
+  .gm__card { position: static; width: auto; margin-top: 20px; }
 }
 @media (max-width: 640px) {
   /* the points sit too close to tap on a phone: the list below selects them */
