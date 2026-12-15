@@ -5,13 +5,11 @@ import Scene from './DotMap.vue'
 type Theme = 'dark' | 'light'
 const KEY = 'dot-map-theme'
 
-// A saved choice wins; otherwise follow the system setting.
+// Dark by default; a saved choice wins.
 const theme = ref<Theme>('dark')
 onMounted(() => {
   const saved = localStorage.getItem(KEY)
-  theme.value = saved === 'light' || saved === 'dark'
-    ? saved
-    : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  if (saved === 'light' || saved === 'dark') theme.value = saved
 })
 watch(theme, (value) => {
   localStorage.setItem(KEY, value)

@@ -20,7 +20,7 @@ A world map made of evenly staggered dots. Points (offices or regions) can be se
 - Selectable points; offices carry a standing ring and a pulse
 - Routes light up once a point is chosen
 - Everything is data: edit `places` and `routes` in `src/DotMap.vue`
-- Dark and light themes: the `theme` prop swaps every colour, including the canvas glow; the demo has a switch that remembers the choice and follows the system setting
+- Dark and light themes: the `theme` prop swaps every colour, including the canvas glow; the demo opens dark and has a switch that remembers the choice
 - Phone layout with a tappable list
 
 ## Quick start
@@ -50,7 +50,7 @@ import Scene from './DotMap.vue'
 
 Install `d3-geo`, `topojson-client` and `world-atlas` (plus `@types/d3-geo` and `@types/topojson-client`), and turn on `resolveJsonModule`. The component uses the CSS variables `--on-dark`, `--on-dark-2`, `--ease-out` and `--dur-arrow`, defined in `src/App.vue`. The addresses in the sample data are placeholders.
 
-To add a theme switch, keep the theme in a `ref` and pass it to the `theme` prop; `src/App.vue` has a complete accessible toggle (a `role="switch"` button) with saved choice and system default. Light colours are CSS variables (`--gm-*`) on `.gm--light` in `src/DotMap.vue`, so you can re-tint the map in a few lines.
+To add a theme switch, keep the theme in a `ref` and pass it to the `theme` prop; `src/App.vue` has a complete accessible toggle (a `role="switch"` button) with a saved choice (dark by default). Light colours are CSS variables (`--gm-*`) on `.gm--light` in `src/DotMap.vue`, so you can re-tint the map in a few lines.
 
 ## Options
 
