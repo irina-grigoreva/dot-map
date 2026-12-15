@@ -164,7 +164,7 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
 <style scoped>
 /* dark colours by default; .gm--light swaps them */
 .gm {
-  --gm-a: #8fbbe4; --gm-b: #5885b3; --gm-c: #2f5179; --gm-lit: #e4f2ff; --gm-sweep: #e4f2ff; --gm-sweep-o: 0.5; --gm-grat: rgba(120, 172, 230, 0.1);
+  --gm-a: #8fbbe4; --gm-b: #5885b3; --gm-c: #2f5179; --gm-lit: #e4f2ff; --gm-sweep: #e4f2ff; --gm-sweep-o: 0.5; --gm-grat: rgba(140, 190, 245, 0.22);
   --gm-pool: rgba(52, 112, 176, 0.2);
   --gm-gold: #f0c87e; --gm-gold-soft: rgba(240, 200, 126, 0.5); --gm-card-top: #d7ae68;
   --gm-tag: #dbe6f2; --gm-tag-bg: rgba(4, 19, 40, 0.72); --gm-tag-line: rgba(165, 196, 222, 0.2); --gm-halo: #041328; --gm-focus: #fff;
