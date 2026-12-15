@@ -26,23 +26,37 @@ const routes = [
 
 const stage = ref<HTMLElement | null>(null)
 const dots = ref('')
+const layers = ref<{ d: string; o: number }[]>([])
 const shown = ref(false)
 let seen: IntersectionObserver | undefined
 
 // Land as evenly staggered dots: a dot exists where its centre falls on land, so coasts stay crisp.
+// Size and opacity vary a little from dot to dot and the coast is brighter, which gives the field depth.
+const hash = (x: number, y: number) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v) }
+const TIERS = [0.42, 0.62, 0.82, 1]
 function dotMatrix(land: string) {
   const canvas = Object.assign(document.createElement('canvas'), { width: 1000, height: 600 })
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.fill(new Path2D(land))
   const alpha = ctx.getImageData(0, 0, 1000, 600).data
-  const step = 6.6, row = step * 0.866, r = window.innerWidth > 640 ? 1.6 : 2.3
-  let d = ''
+  const onLand = (x: number, y: number) => x >= 0 && y >= 0 && x < 1000 && y < 600 && alpha[(Math.round(y) * 1000 + Math.round(x)) * 4 + 3] > 120
+  const wide = window.innerWidth > 640
+  const step = wide ? 5.4 : 6.6, row = step * 0.866, base = wide ? 1.2 : 2
+  const tiers = TIERS.map(() => '')
+  let all = ''
   for (let y = row, i = 0; y < 600; y += row, i++) {
     for (let x = i % 2 ? step : step / 2; x < 1000; x += step) {
-      if (alpha[(Math.round(y) * 1000 + Math.round(x)) * 4 + 3] > 120) d += `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`
+      if (!onLand(x, y)) continue
+      const n = hash(x, y)
+      const coast = !onLand(x + step, y) || !onLand(x - step, y) || !onLand(x, y + step) || !onLand(x, y - step)
+      const r = base * (0.8 + 0.45 * hash(y, x + 3.7)) * (coast ? 1.15 : 1)
+      const tier = Math.min(3, Math.floor(Math.pow(n, 0.8) * 4) + (coast ? 1 : 0))
+      const d = `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(r * 2).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-r * 2).toFixed(2)} 0`
+      tiers[tier] += d
+      all += d
     }
   }
-  return d
+  return { all, layers: tiers.map((d, k) => ({ d, o: TIERS[k] })) }
 }
 const selected = ref('houston')
 const cardFlash = ref(false)
@@ -82,7 +96,9 @@ onMounted(() => {
     theme: () => props.theme,
   })
   positions.value = map.positions
-  dots.value = dotMatrix(stage.value.querySelector('.land')!.getAttribute('d')!)
+  const matrix = dotMatrix(stage.value.querySelector('.land')!.getAttribute('d')!)
+  dots.value = matrix.all
+  layers.value = matrix.layers
   seen = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { shown.value = true; seen?.disconnect() } }, { threshold: 0.25 })
   seen.observe(stage.value)
 })
@@ -102,10 +118,12 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
               <stop offset="1" style="stop-color: var(--gm-c)" />
             </linearGradient>
           </defs>
+          <path class="grat gm__grat" />
           <path class="land gm__source" />
-          <path :d="dots" fill="url(#gm-tone)" />
+          <path v-for="(layer, k) in layers" :key="k" :d="layer.d" fill="url(#gm-tone)" :fill-opacity="layer.o" />
         </svg>
         <svg class="gm__lit" viewBox="0 0 1000 600" aria-hidden="true"><path :d="dots" style="fill: var(--gm-lit)" /></svg>
+        <svg class="gm__sweep" viewBox="0 0 1000 600" aria-hidden="true"><path :d="dots" style="fill: var(--gm-sweep)" /></svg>
         <canvas aria-hidden="true"></canvas>
 
         <button
@@ -146,7 +164,7 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
 <style scoped>
 /* dark colours by default; .gm--light swaps them */
 .gm {
-  --gm-a: #8fbbe4; --gm-b: #5885b3; --gm-c: #2f5179; --gm-lit: #e4f2ff;
+  --gm-a: #8fbbe4; --gm-b: #5885b3; --gm-c: #2f5179; --gm-lit: #e4f2ff; --gm-sweep: #e4f2ff; --gm-sweep-o: 0.5; --gm-grat: rgba(120, 172, 230, 0.1);
   --gm-pool: rgba(52, 112, 176, 0.2);
   --gm-gold: #f0c87e; --gm-gold-soft: rgba(240, 200, 126, 0.5); --gm-card-top: #d7ae68;
   --gm-tag: #cddbea; --gm-halo: #041328; --gm-focus: #fff;
@@ -155,11 +173,11 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
   min-width: 0;
 }
 .gm--light {
-  --gm-a: #4a79ad; --gm-b: #2d5688; --gm-c: #173a66; --gm-lit: #0a1f3d;
-  --gm-pool: rgba(70, 120, 190, 0.14);
+  --gm-a: #26558f; --gm-b: #143a6c; --gm-c: #0a2142; --gm-lit: #2f6be0; --gm-sweep: #3f7cf0; --gm-sweep-o: 0.55; --gm-grat: rgba(10, 33, 66, 0.07);
+  --gm-pool: transparent;
   --gm-gold: #a8721a; --gm-gold-soft: rgba(168, 114, 26, 0.5); --gm-card-top: #b07a1a;
   --gm-tag: #2b4666; --gm-halo: #ffffff; --gm-focus: #0a1f3d;
-  --gm-card-bg: rgba(255, 255, 255, 0.96); --gm-card-line: rgba(18, 40, 70, 0.14); --gm-card-shadow: rgba(20, 40, 80, 0.16);
+  --gm-card-bg: #ffffff; --gm-card-line: rgba(10, 33, 66, 0.1); --gm-card-shadow: rgba(10, 33, 66, 0.22);
   --gm-card-text: #3b5473; --gm-strong: #0a1f3d; --gm-list-line: rgba(18, 40, 70, 0.28);
 }
 .gm__frame { position: relative; }
@@ -169,6 +187,19 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
 .gm__stage { --mx: -300px; --my: -300px; position: relative; aspect-ratio: 1000 / 600; margin-block: -3.5%; }
 .gm__stage svg, .gm__stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 .gm__source { fill: none; }
+.gm__grat { fill: none; stroke: var(--gm-grat); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+/* a slow band of light travels over the land, left to right */
+.gm__sweep {
+  opacity: 0;
+  -webkit-mask-image: linear-gradient(100deg, transparent 42%, #000 50%, transparent 58%);
+  mask-image: linear-gradient(100deg, transparent 42%, #000 50%, transparent 58%);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  animation: gm-sweep 11s linear infinite;
+  transition: opacity 1.4s ease 0.8s;
+}
+.is-shown .gm__sweep { opacity: var(--gm-sweep-o); }
+@keyframes gm-sweep { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0% 0; mask-position: 0% 0; } }
 .gm__land, .gm__stage canvas, .gm__point { opacity: 0; transition: opacity 1.1s ease; }
 .is-shown .gm__land, .is-shown canvas, .is-shown .gm__point { opacity: 1; }
 .is-shown canvas, .is-shown .gm__point { transition-delay: 0.45s; }
@@ -211,11 +242,11 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
   bottom: 7%;
   display: flex;
   flex-direction: column;
-  width: 204px;
-  min-height: 112px;
-  padding: 12px 14px;
+  width: 216px;
+  min-height: 116px;
+  padding: 14px 16px;
   border: 1px solid var(--gm-card-line);
-  border-top-color: var(--gm-card-top);
+  border-top: 2px solid var(--gm-card-top);
   background: var(--gm-card-bg);
   box-shadow: 0 24px 48px var(--gm-card-shadow);
   color: var(--gm-card-text);
@@ -252,5 +283,6 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
 }
 @media (prefers-reduced-motion: reduce) {
   .gm__land, .gm__stage canvas, .gm__point, .gm__lit, .gm__point i, .gm__tag, .gm__card em b { transition: none; }
+  .gm__sweep { animation: none; opacity: 0 !important; }
 }
 </style>

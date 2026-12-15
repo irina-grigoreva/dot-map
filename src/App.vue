@@ -16,7 +16,8 @@ onMounted(() => {
 watch(theme, (value) => {
   localStorage.setItem(KEY, value)
   document.documentElement.style.colorScheme = value
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value === 'light' ? '#f4f7fb' : '#061226')
+  document.documentElement.style.background = value === 'light' ? '#ffffff' : ''
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value === 'light' ? '#ffffff' : '#061226')
 })
 const toggle = () => { theme.value = theme.value === 'dark' ? 'light' : 'dark' }
 </script>
@@ -50,7 +51,7 @@ const toggle = () => { theme.value = theme.value === 'dark' ? 'light' : 'dark' }
 }
 html, body { margin: 0; height: 100%; background: #041328; color: #e8f1fb; font-family: system-ui, sans-serif }
 .stage { min-height: 100vh; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 40%, #0a2142 0%, #041328 60%); transition: background .5s ease, color .5s ease }
-.stage--light { background: radial-gradient(120% 90% at 50% 40%, #ffffff 0%, #e9eff7 70%); color: #0a1f3d }
+.stage--light { background: #ffffff; color: #0a1f3d }
 .wrap { width: min(1180px, 94vw) }
 .hud { position: fixed; left: 32px; top: 28px; pointer-events: none }
 .hud h1 { margin: 0; font-size: clamp(20px, 2.2vw, 34px); font-weight: 600 }

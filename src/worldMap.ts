@@ -1,6 +1,6 @@
 // World map with gold routes: land as dots (drawn by the component), glowing beams travelling along curved routes.
 // Drawn only while on screen and the tab is visible; static for reduced motion.
-import { geoNaturalEarth1, geoPath } from 'd3-geo'
+import { geoGraticule, geoNaturalEarth1, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
 import countriesTopology from 'world-atlas/countries-110m.json'
 
@@ -52,6 +52,7 @@ export function createWorldMap(stage: HTMLElement, options: MapOptions = {}) {
   const path = geoPath(projection)
 
   const svg = stage.querySelector<SVGSVGElement>('svg')!
+  svg.querySelector('.grat')?.setAttribute('d', path(geoGraticule().extent([[-180, -62], [180, 84]]).step([30, 20])()) || '')
   svg.querySelectorAll('.land').forEach((node) => node.setAttribute('d', path(countries) || ''))
 
   const projected = (name: string) => projection(places[name]) as Point
