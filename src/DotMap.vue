@@ -117,8 +117,18 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
               <stop offset="0.55" style="stop-color: var(--gm-b)" />
               <stop offset="1" style="stop-color: var(--gm-c)" />
             </linearGradient>
+            <!-- the graticule dissolves towards the top and bottom instead of ending in a hard line -->
+            <linearGradient id="gm-fade-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0.06" stop-color="#fff" stop-opacity="0" />
+              <stop offset="0.3" stop-color="#fff" stop-opacity="1" />
+              <stop offset="0.7" stop-color="#fff" stop-opacity="1" />
+              <stop offset="0.94" stop-color="#fff" stop-opacity="0" />
+            </linearGradient>
+            <mask id="gm-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="600">
+              <rect width="1000" height="600" fill="url(#gm-fade-grad)" />
+            </mask>
           </defs>
-          <path class="grat gm__grat" />
+          <path class="grat gm__grat" mask="url(#gm-fade)" />
           <path class="land gm__source" />
           <path v-for="(layer, k) in layers" :key="k" :d="layer.d" fill="url(#gm-tone)" :fill-opacity="layer.o" />
         </svg>
