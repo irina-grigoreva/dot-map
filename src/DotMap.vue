@@ -3,7 +3,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { createWorldMap, type Route } from './worldMap'
 
-const props = defineProps<{ paused: boolean }>()
+const props = withDefaults(defineProps<{ paused: boolean; theme?: 'dark' | 'light' }>(), { theme: 'dark' })
 const directions = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
 const coverage = { note: 'Coverage', lines: ['Customers and partners in this region'], action: 'View region', href: '#' }
 
@@ -79,32 +79,33 @@ onMounted(() => {
     glowScale: 0.55,
     active: () => (touched.value ? selected.value : ''),
     paused: () => props.paused,
+    theme: () => props.theme,
   })
   positions.value = map.positions
   dots.value = dotMatrix(stage.value.querySelector('.land')!.getAttribute('d')!)
   seen = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { shown.value = true; seen?.disconnect() } }, { threshold: 0.25 })
   seen.observe(stage.value)
 })
-watch([selected, () => props.paused], () => map?.redraw())
+watch([selected, () => props.paused, () => props.theme], () => map?.redraw())
 onUnmounted(() => { map?.(); seen?.disconnect() })
 </script>
 
 <template>
-  <div class="gm" :class="{ 'is-shown': shown }">
+  <div class="gm" :class="{ 'is-shown': shown, 'gm--light': theme === 'light' }">
     <div class="gm__frame">
       <div ref="stage" class="gm__stage" @pointermove="light">
         <svg class="gm__land" viewBox="0 0 1000 600" aria-hidden="true">
           <defs>
             <linearGradient id="gm-tone" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="560">
-              <stop offset="0" stop-color="#8fbbe4" />
-              <stop offset="0.55" stop-color="#5885b3" />
-              <stop offset="1" stop-color="#2f5179" />
+              <stop offset="0" style="stop-color: var(--gm-a)" />
+              <stop offset="0.55" style="stop-color: var(--gm-b)" />
+              <stop offset="1" style="stop-color: var(--gm-c)" />
             </linearGradient>
           </defs>
           <path class="land gm__source" />
           <path :d="dots" fill="url(#gm-tone)" />
         </svg>
-        <svg class="gm__lit" viewBox="0 0 1000 600" aria-hidden="true"><path :d="dots" fill="#e4f2ff" /></svg>
+        <svg class="gm__lit" viewBox="0 0 1000 600" aria-hidden="true"><path :d="dots" style="fill: var(--gm-lit)" /></svg>
         <canvas aria-hidden="true"></canvas>
 
         <button
@@ -143,10 +144,27 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
 </template>
 
 <style scoped>
-.gm { min-width: 0; }
+/* dark colours by default; .gm--light swaps them */
+.gm {
+  --gm-a: #8fbbe4; --gm-b: #5885b3; --gm-c: #2f5179; --gm-lit: #e4f2ff;
+  --gm-pool: rgba(52, 112, 176, 0.2);
+  --gm-gold: #f0c87e; --gm-gold-soft: rgba(240, 200, 126, 0.5); --gm-card-top: #d7ae68;
+  --gm-tag: #cddbea; --gm-halo: #041328; --gm-focus: #fff;
+  --gm-card-bg: rgba(7, 27, 52, 0.94); --gm-card-line: rgba(165, 196, 222, 0.18); --gm-card-shadow: rgba(0, 6, 18, 0.4);
+  --gm-card-text: var(--on-dark-2, #b9cde2); --gm-strong: var(--on-dark, #eaf3fc); --gm-list-line: rgba(165, 196, 222, 0.28);
+  min-width: 0;
+}
+.gm--light {
+  --gm-a: #4a79ad; --gm-b: #2d5688; --gm-c: #173a66; --gm-lit: #0a1f3d;
+  --gm-pool: rgba(70, 120, 190, 0.14);
+  --gm-gold: #a8721a; --gm-gold-soft: rgba(168, 114, 26, 0.5); --gm-card-top: #b07a1a;
+  --gm-tag: #2b4666; --gm-halo: #ffffff; --gm-focus: #0a1f3d;
+  --gm-card-bg: rgba(255, 255, 255, 0.96); --gm-card-line: rgba(18, 40, 70, 0.14); --gm-card-shadow: rgba(20, 40, 80, 0.16);
+  --gm-card-text: #3b5473; --gm-strong: #0a1f3d; --gm-list-line: rgba(18, 40, 70, 0.28);
+}
 .gm__frame { position: relative; }
 /* a faint pool of light behind the land gives the flat map some depth */
-.gm__frame::before { content: ""; position: absolute; inset: -6% -4%; background: radial-gradient(ellipse 44% 46% at 48% 46%, rgba(52, 112, 176, 0.2), transparent 100%); pointer-events: none; }
+.gm__frame::before { content: ""; position: absolute; inset: -6% -4%; background: radial-gradient(ellipse 44% 46% at 48% 46%, var(--gm-pool), transparent 100%); pointer-events: none; }
 /* the negative margin halves the empty bands the projection leaves above and below the land */
 .gm__stage { --mx: -300px; --my: -300px; position: relative; aspect-ratio: 1000 / 600; margin-block: -3.5%; }
 .gm__stage svg, .gm__stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
@@ -164,8 +182,8 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
 .gm__point { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .gm__point i { position: absolute; inset: 7px; border: 1px solid transparent; border-radius: 50%; transition: inset 0.35s var(--ease-out), border-color 0.35s ease; }
 /* offices carry a standing gold ring and their name; market points stay small */
-.gm__point.is-office i { border-color: #f0c87e; }
-.gm__point:hover i, .gm__point.is-selected i { inset: 3px; border-color: #f0c87e; }
+.gm__point.is-office i { border-color: var(--gm-gold); }
+.gm__point:hover i, .gm__point.is-selected i { inset: 3px; border-color: var(--gm-gold); }
 
 /* pulse ring on selected office point */
 .gm__point.is-office.is-selected::before {
@@ -173,7 +191,7 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
   position: absolute;
   inset: 2px;
   border-radius: 50%;
-  border: 1px solid rgba(240, 200, 126, 0.5);
+  border: 1px solid var(--gm-gold-soft);
   animation: point-pulse 2.2s ease-out infinite;
 }
 @keyframes point-pulse {
@@ -181,10 +199,10 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
   70% { transform: scale(2.2); opacity: 0; }
   100% { transform: scale(2.2); opacity: 0; }
 }
-.gm__tag { position: absolute; left: 50%; bottom: calc(100% - 1px); transform: translateX(-50%); color: #cddbea; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; line-height: 1; text-transform: uppercase; text-shadow: 0 0 6px #041328, 0 0 3px #041328; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+.gm__tag { position: absolute; left: 50%; bottom: calc(100% - 1px); transform: translateX(-50%); color: var(--gm-tag); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; line-height: 1; text-transform: uppercase; text-shadow: 0 0 6px var(--gm-halo), 0 0 3px var(--gm-halo); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
 .gm__point.is-office .gm__tag, .gm__point:hover .gm__tag, .gm__point.is-selected .gm__tag { opacity: 1; }
-.gm__point.is-selected .gm__tag { color: #f0c87e; }
-.gm__point:focus-visible, .gm__card:focus-visible, .gm__list button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.gm__point.is-selected .gm__tag { color: var(--gm-gold); }
+.gm__point:focus-visible, .gm__card:focus-visible, .gm__list button:focus-visible { outline: 2px solid var(--gm-focus); outline-offset: 2px; }
 
 .gm__card {
   position: absolute;
@@ -196,20 +214,20 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
   width: 204px;
   min-height: 112px;
   padding: 12px 14px;
-  border: 1px solid rgba(165, 196, 222, 0.18);
-  border-top-color: #d7ae68;
-  background: rgba(7, 27, 52, 0.94);
-  box-shadow: 0 24px 48px rgba(0, 6, 18, 0.4);
-  color: var(--on-dark-2);
+  border: 1px solid var(--gm-card-line);
+  border-top-color: var(--gm-card-top);
+  background: var(--gm-card-bg);
+  box-shadow: 0 24px 48px var(--gm-card-shadow);
+  color: var(--gm-card-text);
   font-size: 11px;
   line-height: 1.45;
   text-decoration: none;
 }
-.gm__card small { color: #f0c87e; font-size: 9px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
-.gm__card strong { margin: 4px 0 2px; color: var(--on-dark); font-size: 15px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
-.gm__card em { margin-top: auto; padding-top: 8px; color: var(--on-dark); font-style: normal; font-weight: 700; }
+.gm__card small { color: var(--gm-gold); font-size: 9px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.gm__card strong { margin: 4px 0 2px; color: var(--gm-strong); font-size: 15px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
+.gm__card em { margin-top: auto; padding-top: 8px; color: var(--gm-strong); font-style: normal; font-weight: 700; }
 .gm__card em b { display: inline-block; margin-left: 6px; transition: transform var(--dur-arrow) var(--ease-out); }
-.gm__card:hover { border-color: rgba(215, 174, 104, 0.6); border-top-color: #f0c87e; box-shadow: 0 28px 56px rgba(0, 6, 18, 0.5), 0 0 0 1px rgba(215, 174, 104, 0.15); }
+.gm__card:hover { border-color: var(--gm-gold-soft); border-top-color: var(--gm-gold); box-shadow: 0 28px 56px var(--gm-card-shadow); }
 .gm__card:hover em b { transform: translate(3px, -3px); }
 
 @keyframes card-flash { 0% { opacity: 0.5; transform: translateY(4px); } 100% { opacity: 1; transform: translateY(0); } }
@@ -229,8 +247,8 @@ onUnmounted(() => { map?.(); seen?.disconnect() })
   .gm__point { display: none; }
   .gm__card { position: static; width: auto; margin-top: 14px; }
   .gm__list { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
-  .gm__list button { min-height: 44px; padding: 0 14px; border: 1px solid rgba(165, 196, 222, 0.28); border-radius: 4px; background: transparent; color: var(--on-dark-2); font: inherit; font-size: 13px; cursor: pointer; }
-  .gm__list button[aria-pressed="true"] { border-color: #f0c87e; color: #f0c87e; }
+  .gm__list button { min-height: 44px; padding: 0 14px; border: 1px solid var(--gm-list-line); border-radius: 4px; background: transparent; color: var(--gm-card-text); font: inherit; font-size: 13px; cursor: pointer; }
+  .gm__list button[aria-pressed="true"] { border-color: var(--gm-gold); color: var(--gm-gold); }
 }
 @media (prefers-reduced-motion: reduce) {
   .gm__land, .gm__stage canvas, .gm__point, .gm__lit, .gm__point i, .gm__tag, .gm__card em b { transition: none; }

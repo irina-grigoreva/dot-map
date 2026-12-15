@@ -36,6 +36,8 @@ export type MapOptions = {
   glowScale?: number
   active?: () => string
   paused?: () => boolean
+  /** Colours for a dark or a light background; default dark. Call `redraw()` after it changes. */
+  theme?: () => 'dark' | 'light'
 }
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
@@ -82,12 +84,17 @@ export function createWorldMap(stage: HTMLElement, options: MapOptions = {}) {
     return [(cw - W * s) / 2 + p[0] * s, (ch - H * s) / 2 + p[1] * s]
   }
 
+  // gold on a dark ground, deeper amber on a light one
+  const palette = () => options.theme?.() === 'light'
+    ? { beam: '190,122,18', glowA: '150,92,6', glowB: '204,140,34', glowC: '204,140,34', route: '166,116,38', core: '#8a5a0c' }
+    : { beam: '244,198,110', glowA: '255,248,229', glowB: '244,198,110', glowC: '255,194,92', route: '214,174,104', core: '#fff3d6' }
+
   function drawBeam(route: Prepared, progress: number, intensity: number) {
     const step = 0.0075
     for (let i = 32; i >= 0; i--) {
       const fade = 1 - i / 32, head = Math.max(0, progress - i * step), tail = Math.max(0, head - step)
       const a = toCanvas(along(route, tail)), b = toCanvas(along(route, head))
-      ctx.strokeStyle = `rgba(244,198,110,${(Math.pow(fade, 1.45) * 0.9 * intensity).toFixed(3)})`
+      ctx.strokeStyle = `rgba(${palette().beam},${(Math.pow(fade, 1.45) * 0.9 * intensity).toFixed(3)})`
       ctx.lineWidth = 0.6 + fade * 2
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke()
     }
@@ -96,9 +103,10 @@ export function createWorldMap(stage: HTMLElement, options: MapOptions = {}) {
   function glow(p: Point, radius: number, energy: number) {
     radius *= options.glowScale ?? 1
     const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], radius)
-    g.addColorStop(0, `rgba(255,248,229,${(0.95 * energy).toFixed(3)})`)
-    g.addColorStop(0.2, `rgba(244,198,110,${(0.7 * energy).toFixed(3)})`)
-    g.addColorStop(1, 'rgba(255,194,92,0)')
+    const c = palette()
+    g.addColorStop(0, `rgba(${c.glowA},${(0.95 * energy).toFixed(3)})`)
+    g.addColorStop(0.2, `rgba(${c.glowB},${(0.7 * energy).toFixed(3)})`)
+    g.addColorStop(1, `rgba(${c.glowC},0)`)
     ctx.fillStyle = g
     ctx.beginPath(); ctx.arc(p[0], p[1], radius, 0, Math.PI * 2); ctx.fill()
   }
@@ -111,7 +119,8 @@ export function createWorldMap(stage: HTMLElement, options: MapOptions = {}) {
     const active = options.active?.()
     for (const route of routes) {
       const lit = !!active && (route.from === active || route.to === active)
-      ctx.strokeStyle = `rgba(214,174,104,${lit ? 0.7 : options.routeAlpha ?? 0.34})`
+      const light = options.theme?.() === 'light'
+      ctx.strokeStyle = `rgba(${palette().route},${lit ? 0.85 : (options.routeAlpha ?? 0.34) * (light ? 2 : 1)})`
       ctx.lineWidth = lit ? 1.1 : 0.9
       ctx.beginPath()
       route.points.forEach((point, i) => { const p = toCanvas(point); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]) })
@@ -133,7 +142,7 @@ export function createWorldMap(stage: HTMLElement, options: MapOptions = {}) {
       const p = toCanvas(projected(name))
       const e = Math.max(energy[name] || 0, name === active ? 0.8 : 0)
       glow(p, 8 + e * 20, 0.35 + e * 0.65)
-      ctx.fillStyle = '#fff3d6'
+      ctx.fillStyle = palette().core
       ctx.beginPath(); ctx.arc(p[0], p[1], 1.7 + e * 1.4, 0, Math.PI * 2); ctx.fill()
     }
   }
